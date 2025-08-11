@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>3D Heart Particles with Sorry Message</title>
+
+  <!-- Google Font: Dancing Script -->
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: black;
+    }
+    canvas {
+      position: absolute;
+    }
+    svg {
+      position: absolute;
+      width: 0;
+      height: 0;
+    }
+    /* Sorry message styling */
+    #sorryMessage {
+      position: absolute;
+      top: 65%; /* heart ke thode niche */
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'Dancing Script', cursive;
+      font-size: 2.2em;
+      color: #ffb6c1; /* soft pink */
+      text-align: center;
+      text-shadow: 0 0 12px rgba(255, 182, 193, 0.9), 0 0 25px rgba(255, 105, 180, 0.8);
+      white-space: normal;
+      max-width: 90%;
+      opacity: 0; /* pehle hidden */
+      transition: opacity 2s ease-in-out;
+      pointer-events: none;
+      line-height: 1.4em;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Hidden SVG path for particle shape -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 552">
+  <path d="M300 520 L100 320 
+           A150 150 0 1 1 300 200 
+           A150 150 0 1 1 500 320 Z" 
+        fill="none" stroke="none"/>
+</svg>
+
+<!-- Sorry Message -->
+<div id="sorryMessage">💖 I’m really sorry baby… 😔💌 I know I hurt you and I regret it from the bottom of my heart ❤️💫 You mean the world to me 🌎💕 and I can’t imagine my days without your smile 😘💞 Please forgive me and let’s make our story even more beautiful together 💍💓</div>
+
+<!-- Three.js & GSAP Libraries -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+<script>
+console.clear();
+
+/* SCENE & CAMERA SETUP */
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(
+  75,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  5000
+);
+camera.position.z = 500;
+
+const renderer = new THREE.WebGLRenderer();
+renderer.setPixelRatio(window.devicePixelRatio > 1 ? 2 : 1);
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+/* CAMERA CONTROLS */
+const controlsWebGL = new THREE.OrbitControls(camera, renderer.domElement);
+
+/* PARTICLE ANIMATION TIMELINE */
+const tl = gsap.timeline({
+  onComplete: () => {
+    // Show sorry message after heart forms
+    document.getElementById("sorryMessage").style.opacity = 1;
+  },
+  repeat: -1,
+  yoyo: true
+});
+
+/* GET POINTS FROM SVG PATH */
+const path = document.querySelector("path");
+const length = path.getTotalLength();
+const vertices = [];
+for (let i = 0; i < length; i += 0.1) {
+  const point = path.getPointAtLength(i);
+  const vector = new THREE.Vector3(point.x, -point.y, 0);
+  vector.x += (Math.random() - 0.5) * 30;
+  vector.y += (Math.random() - 0.5) * 30;
+  vector.z += (Math.random() - 0.5) * 70;
+  vertices.push(vector);
+
+  tl.from(vector, {
+      x: 600 / 2,
+      y: -552 / 2,
+      z: 0,
+      ease: "power2.inOut",
+      duration: gsap.utils.random(2, 5)
+    },
+    i * 0.002
+  );
+}
+
+/* CREATE PARTICLES */
+const geometry = new THREE.BufferGeometry().setFromPoints(vertices);
+const material = new THREE.PointsMaterial({ 
+  color: 0xee5282, 
+  blending: THREE.AdditiveBlending, 
+  size: 3 
+});
+const particles = new THREE.Points(geometry, material);
+particles.position.x -= 600 / 2;
+particles.position.y += 552 / 2;
+scene.add(particles);
+
+/* SCENE ROTATION */
+gsap.fromTo(scene.rotation, { y: -0.2 }, { y: 0.2, repeat: -1, yoyo: true, ease: 'power2.inOut', duration: 3 });
+
+/* RENDER LOOP */
+function render() {
+  requestAnimationFrame(render);
+  geometry.setFromPoints(vertices);
+  renderer.render(scene, camera);
+}
+
+/* RESIZE HANDLER */
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+render();
+</script>
+</body>
+</html>
